@@ -1,0 +1,6 @@
+# Configuración local de Claude Code (no se versiona)
+.claude/
+CLAUDE.md
+AGENTS.md
+# Variables de entorno locales
+.env
