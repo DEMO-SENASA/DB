@@ -36,7 +36,7 @@ DATABASE_URL='postgresql://...' scripts/seed.sh      # opcional
 
 ## Modelo de datos
 
-**Regla central: la ocupación vive en `request_assignments`.** Una solicitud no ocupa nada hasta que se aprueba y se crean sus asignaciones. La BD garantiza sin cruces en espacios `EXCLUSIVE` (constraint `request_assignments_no_overlap`) y sin superar el cupo en espacios `POOL` (trigger; error `23P01` con mensaje `pool_capacity_exceeded`).
+**Regla central: la ocupación vive en `request_assignments`.** Una solicitud no ocupa nada hasta que se aprueba y se crean sus asignaciones. La BD garantiza sin cruces en espacios `EXCLUSIVE` (constraint `request_assignments_no_overlap`) y sin superar el cupo en espacios `POOL` (trigger; error `23P01` con mensaje `pool_capacity_exceeded`). El cupo POOL se valida por **pico real** de ocupación (no por suma simple de las asignaciones que se cruzan), igual que la disponibilidad que calcula la API.
 
 | Tabla | Para qué sirve |
 |---|---|
