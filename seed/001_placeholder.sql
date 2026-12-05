@@ -1,1 +1,0 @@
--- Los datos de ejemplo llegan en la Fase 1. Los seeds deben ser idempotentes (ON CONFLICT DO NOTHING).

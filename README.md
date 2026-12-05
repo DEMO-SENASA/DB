@@ -6,7 +6,8 @@ Migraciones SQL y datos de ejemplo de la base PostgreSQL de ReservaEspacios.
 
 - `migrations/` — archivos `Vxxx__descripcion.sql`, aplicados en orden numérico.
 - `seed/` — datos de ejemplo (`*.sql`), idempotentes (`ON CONFLICT DO NOTHING`).
-- `scripts/` — `migrate.sh`, `seed.sh`, `reset-local.sh`.
+- `scripts/` — `migrate.sh`, `seed.sh`, `reset-local.sh`, `test.sh`.
+- `tests/` — pruebas SQL (`NNN_*.sql`), cada una en una transacción con ROLLBACK.
 
 ## Convención de migraciones
 
@@ -31,4 +32,32 @@ Variables: `ADMIN_URL` (default `postgresql://postgres@localhost:5432/postgres`)
 ```bash
 DATABASE_URL='postgresql://...' scripts/migrate.sh   # solo aplica las pendientes
 DATABASE_URL='postgresql://...' scripts/seed.sh      # opcional
+```
+
+## Modelo de datos
+
+**Regla central: la ocupación vive en `request_assignments`.** Una solicitud no ocupa nada hasta que se aprueba y se crean sus asignaciones. La BD garantiza sin cruces en espacios `EXCLUSIVE` (constraint `request_assignments_no_overlap`) y sin superar el cupo en espacios `POOL` (trigger; error `23P01` con mensaje `pool_capacity_exceeded`).
+
+| Tabla | Para qué sirve |
+|---|---|
+| `org_units` | Unidades orgánicas de SENASA |
+| `users`, `user_roles` | Usuarios internos (@senasa.gob.pe) y sus roles |
+| `auth_tokens` | Tokens/códigos de un solo uso (solo hashes) |
+| `app_settings` | Parámetros globales editables |
+| `spaces` | Espacios reservables, con override de parámetros |
+| `activity_types` | Tipos de actividad y prioridad por servicio |
+| `reservation_requests` | Solicitudes (internas y de invitados externos) |
+| `request_guests` | Huéspedes/invitados de una solicitud |
+| `request_events` | Bitácora de cada solicitud |
+| `request_assignments` | Ocupación real (espacio, unidades, periodo) |
+| `space_blocks` | Bloqueos por mantenimiento o feriados |
+| `email_outbox` | Cola de correos salientes |
+
+`anonymize_expired_requests(interval)` anonimiza datos personales de solicitudes resueltas tras el plazo de retención; el BACK la invoca periódicamente.
+
+## Pruebas
+
+```bash
+DB_NAME=reservas_test scripts/reset-local.sh
+DATABASE_URL=postgresql://postgres@localhost:5432/reservas_test scripts/test.sh
 ```
