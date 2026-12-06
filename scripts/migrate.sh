@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # Aplica las migraciones pendientes de migrations/ en orden numérico.
+# Funciona contra cualquier BD (local o remota/Neon): DATABASE_URL completa, p. ej. ...?sslmode=require.
+# Con --with-seed aplica después solo los seeds de catálogo (seed/*.sql, nunca seed/dev/).
+# No borra ni recrea nada.
 set -euo pipefail
+
+WITH_SEED=0
+[[ "${1:-}" == "--with-seed" ]] && WITH_SEED=1
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if [[ -f "$ROOT/.env" && -z "${DATABASE_URL:-}" ]]; then
@@ -37,3 +43,5 @@ while IFS= read -r file; do
 done < <(find "$ROOT/migrations" -maxdepth 1 -name 'V[0-9]*__*.sql' | sort -V)
 
 echo "Migraciones aplicadas: $applied"
+
+if [[ "$WITH_SEED" == 1 ]]; then "$ROOT/scripts/seed.sh"; fi

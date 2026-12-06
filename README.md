@@ -5,8 +5,8 @@ Migraciones SQL y datos de ejemplo de la base PostgreSQL de ReservaEspacios.
 ## Estructura
 
 - `migrations/` — archivos `Vxxx__descripcion.sql`, aplicados en orden numérico.
-- `seed/` — datos de ejemplo (`*.sql`), idempotentes (`ON CONFLICT DO NOTHING`).
-- `scripts/` — `migrate.sh`, `seed.sh`, `reset-local.sh`, `test.sh`.
+- `seed/` — catálogo base (`*.sql`), idempotente y apto para producción. `seed/dev/` — solo desarrollo (usuario admin de ejemplo).
+- `scripts/` — `migrate.sh`, `seed.sh`, `reset-local.sh`, `test.sh`, `backup.sh`, `restore-test.sh`.
 - `tests/` — pruebas SQL (`NNN_*.sql`), cada una en una transacción con ROLLBACK.
 
 ## Convención de migraciones
@@ -30,9 +30,40 @@ Variables: `ADMIN_URL` (default `postgresql://postgres@localhost:5432/postgres`)
 ## Aplicar migraciones (incluido Neon)
 
 ```bash
-DATABASE_URL='postgresql://...' scripts/migrate.sh   # solo aplica las pendientes
-DATABASE_URL='postgresql://...' scripts/seed.sh      # opcional
+DATABASE_URL='postgresql://...?sslmode=require' scripts/migrate.sh              # solo migraciones pendientes
+DATABASE_URL='postgresql://...?sslmode=require' scripts/migrate.sh --with-seed  # + seeds de catálogo (seed/*.sql)
+scripts/seed.sh --dev                                                           # catálogo + seed/dev (solo local)
 ```
+
+`migrate.sh` usa la `DATABASE_URL` completa (sin asumir localhost), nunca borra datos y es repetible. Solo
+`reset-local.sh` borra, y rechaza cualquier host que no sea localhost o BD que no empiece con `reservas_`.
+
+## Producción (Neon)
+
+1. Crear un proyecto en Neon (PostgreSQL 16+, región cercana al BACK en Render) y la base `reservas`.
+2. Crear un rol propio para la aplicación (no usar el rol propietario por defecto en el BACK si se puede evitar).
+3. Copiar la cadena de conexión con `?sslmode=require` (Neon exige SSL). Para migraciones usar la conexión directa
+   (sin pooler); el BACK puede usar la del pooler.
+4. Aplicar el esquema y el catálogo mínimo (espacios, tipos de actividad, unidades orgánicas, parámetros):
+   `DATABASE_URL='postgresql://...?sslmode=require' scripts/migrate.sh --with-seed`
+5. El usuario administrador **no** está en los seeds de producción: se crea con el comando del BACK (con su
+   contraseña definida por el operador). `seed/dev/` nunca se aplica con `--with-seed`.
+
+## Respaldo y restauración
+
+```bash
+DATABASE_URL='postgresql://...?sslmode=require' KEEP=14 scripts/backup.sh   # backups/reservas-AAAAmmdd-HHMMSS.dump
+scripts/restore-test.sh [backups/archivo.dump]                              # prueba en reservas_restore_test (local)
+```
+
+- `backup.sh` hace `pg_dump -Fc`, verifica el archivo con `pg_restore --list`, lo deja con permisos 600 y, si se
+  indica `KEEP=N`, conserva solo los N más recientes. `backups/` está ignorada por git: contiene datos personales,
+  guardarla cifrada y fuera del repo.
+- `restore-test.sh` (solo localhost) restaura el dump, compara `schema_migrations` y conteos por tabla, y comprueba
+  que `request_assignments` conserve sus constraints y triggers. Sale con error si algo falla. Conviene correrlo
+  periódicamente: un respaldo no probado no es un respaldo.
+- Neon además ofrece restauración puntual (point-in-time) según el plan contratado; úsala para volver a un instante
+  reciente y deja `backup.sh` como copia independiente.
 
 ## Modelo de datos
 
@@ -48,6 +79,8 @@ DATABASE_URL='postgresql://...' scripts/seed.sh      # opcional
 | `activity_types` | Tipos de actividad y prioridad por servicio |
 | `reservation_requests` | Solicitudes (internas y de invitados externos) |
 | `request_guests` | Huéspedes/invitados de una solicitud |
+| `request_items` | Espacios que pide una solicitud por horas (comparten su rango) |
+| `request_vehicles` | Placas opcionales del estacionamiento (se anonimizan a las 48 h) |
 | `request_events` | Bitácora de cada solicitud |
 | `request_assignments` | Ocupación real (espacio, unidades, periodo) |
 | `space_blocks` | Bloqueos por mantenimiento o feriados |

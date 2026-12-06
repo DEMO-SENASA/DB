@@ -2,7 +2,7 @@ INSERT INTO spaces (code, name, service, booking_mode, capacity_mode, capacity, 
   ('AUD', 'Auditorio institucional', 'AUDITORIO', 'HOURS', 'EXCLUSIVE', NULL, 'Sede Ate', true, 10),
   ('COC', 'Cocina', 'COCINA', 'HOURS', 'EXCLUSIVE', NULL, 'Sede Ate', false, 20),
   ('COM', 'Comedor', 'COMEDOR', 'HOURS', 'EXCLUSIVE', NULL, 'Sede Ate', false, 30),
-  ('EST', 'Estacionamiento', 'ESTACIONAMIENTO', 'HOURS', 'POOL', 20, 'Sede Ate', true, 900)
+  ('EST', 'Estacionamiento', 'ESTACIONAMIENTO', 'HOURS', 'POOL', 20, 'Sede Ate', false, 900)
 ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO spaces (code, name, service, booking_mode, capacity_mode, location, allow_external, sort_order)

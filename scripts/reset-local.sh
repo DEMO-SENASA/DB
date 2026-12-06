@@ -19,5 +19,5 @@ psql "$ADMIN_URL" -X -q -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$DB_NAM
 base="${ADMIN_URL%%\?*}"; base="${base%/*}"
 export DATABASE_URL="$base/$DB_NAME"
 "$ROOT/scripts/migrate.sh"
-"$ROOT/scripts/seed.sh"
+"$ROOT/scripts/seed.sh" --dev
 echo "Base $DB_NAME lista."
