@@ -8,5 +8,6 @@ INSERT INTO app_settings (key, value, description) VALUES
   ('default_close_time', '"21:00"', 'Hora de cierre por defecto de los espacios.'),
   ('lodging_checkin_time', '"14:00"', 'Hora de ingreso al hospedaje.'),
   ('lodging_checkout_time', '"12:00"', 'Hora de salida del hospedaje.'),
-  ('allowed_email_domain', '"senasa.gob.pe"', 'Dominio de correo permitido para usuarios internos.')
+  ('allowed_email_domain', '"senasa.gob.pe"', 'Dominio de correo permitido para usuarios internos.'),
+  ('extraordinary_cancel_email', '""', 'Correo al que el solicitante escribe para pedir una cancelación extraordinaria fuera de plazo.')
 ON CONFLICT (key) DO NOTHING;
